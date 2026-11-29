@@ -2871,7 +2871,11 @@ function FactsCarousel({ facts }) {
             return (
               <li
                 key={fact.id}
-                className="w-[264px] shrink-0 snap-start sm:w-[300px]"
+                // Wide screens show four cards in the strip without a scroll:
+                // a quarter of the track each, minus the three gaps between
+                // them. Fixed 300px cards needed 1,248px of a 1,216px track and
+                // clipped the fourth; a fifth fact still overflows and scrolls.
+                className="w-[264px] shrink-0 snap-start sm:w-[300px] lg:w-[calc((100%-3rem)/4)]"
               >
                 {fact.to ? (
                   <Link to={fact.to} className={linkable}>
