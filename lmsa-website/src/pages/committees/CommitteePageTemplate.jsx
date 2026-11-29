@@ -266,6 +266,19 @@ const COMMITTEE_PROFILES = {
     // The named programmes are printed on the plan rail itself, so the band
     // that listed them separately is gone.
     activities: 'hidden',
+    // The soonest sessions lead this page, so the reporting band carries no
+    // calendar of its own. Without this the same three dates were printed
+    // twice — once under "Next up", once under "What is happening": the
+    // sessions band and the calendar column were built for different layouts
+    // and both rendered here. `newsSolo` already gives the reporting the band
+    // on its own, three across, under the heading the profile names below.
+    dates: 'next-up',
+    // Notices have one home on this page: the dated stream under the hero,
+    // pinned first. The unheaded strip below it reprinted the pinned ones, and
+    // the records section reprinted the rest, so one notice could appear three
+    // times in one scroll. The stream is capped at three like the rest of the
+    // page; the archive is the committee's inbox, not this page.
+    notices: 'stream',
     // The registry describes the committee in the third person, for a directory
     // entry ("plans and executes all functions related to LMSA's academic
     // affairs"). That sentence is the first thing a visitor reads here, so the
@@ -399,6 +412,12 @@ export default function CommitteePageTemplate() {
   const [news, setNews] = useState([]);
 
   const profile = COMMITTEE_PROFILES[slug] || {};
+  // Two ways of printing the same fact twice on one page, both opt-in:
+  // `dates: 'next-up'` makes the sessions band the page's only calendar, and
+  // `notices: 'stream'` makes the dated updates list the only home for notices.
+  // Committees that name neither keep the calendar column and the pinned strip.
+  const datesLead = profile.dates === 'next-up';
+  const noticesStream = profile.notices === 'stream';
   // The only layout that departs from the stacked page: one committee presented
   // as three pages instead of one scroll. It is built around the programme
   // ledger — the page fetches it, prints it on the landing page, and lets it
@@ -663,11 +682,17 @@ export default function CommitteePageTemplate() {
   const updates = useMemo(
     () =>
       [...announcements]
-        .sort(
-          (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
-        )
+        .sort((a, b) => {
+          // A pinned notice is kept at the top of the stream rather than given
+          // a strip of its own; inside each group the newest comes first.
+          if (noticesStream) {
+            const pin = Number(Boolean(b.pinned)) - Number(Boolean(a.pinned));
+            if (pin !== 0) return pin;
+          }
+          return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+        })
         .slice(0, 3),
-    [announcements]
+    [announcements, noticesStream]
   );
 
   // All three pages are always offered. A page at its own address does not have
@@ -826,10 +851,12 @@ export default function CommitteePageTemplate() {
   // paged page lists the nearest ones on `What’s on`, so the page never prints
   // them a third time as a calendar column: the programme is the calendar. Its
   // published reporting stays — that is the other clock on that band and
-  // nothing else shows it. Where the calendar *is* shown, the records section
-  // leaves upcoming events out, so one page never lists the same three dates
-  // twice.
-  const calendarShown = upcomingBrief.length > 0 && !pagesLayout;
+  // nothing else shows it. A stacked page that leads with its own sessions band
+  // (`dates: 'next-up'`) is in the same position, so its reporting band carries
+  // no calendar either. Wherever the dates are already shown, the records
+  // section leaves upcoming events out, so one page never lists the same three
+  // dates twice.
+  const calendarShown = upcomingBrief.length > 0 && !pagesLayout && !datesLead;
   // The reporting: `alsoInNews` names the association news category a committee
   // files under, so a section needs both the profile and at least one published
   // post. It is its own band when the page does not print a calendar beside it —
@@ -837,9 +864,9 @@ export default function CommitteePageTemplate() {
   // band's full width instead of a column.
   const showNews = Boolean(newsBrief) && news.length > 0;
   const newsSolo = showNews && !calendarShown;
-  // A session already printed under its programme above is not listed again
-  // here: what this section can still add is the one-off events that belong to
-  // no programme.
+  // A session already printed under its programme above, or in the page's own
+  // sessions band, is not listed again here: what this section can add is the
+  // one-off events that belong to no programme.
   const recordsUpcoming =
     pagesLayout && planHasContent
       ? upcomingEvents.filter(event => !event.programme_id)
@@ -1305,6 +1332,13 @@ export default function CommitteePageTemplate() {
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                     <p className="text-[17px] font-semibold leading-7 text-lmsa-900">
+                      {/* The stream sorts pinned notices first; the label says
+                          why this one is above the newer ones. */}
+                      {noticesStream && update.pinned && (
+                        <span className="mr-2 text-[13px] font-semibold text-lmsa-700">
+                          Pinned
+                        </span>
+                      )}
                       {update.title}
                     </p>
                     {formatDate(update.created_at) && (
@@ -1325,8 +1359,11 @@ export default function CommitteePageTemplate() {
         </section>
       )}
 
-      {/* ---------- Notices pinned by the committee ---------- */}
-      {!pagesLayout && pinned.length > 0 && (
+      {/* ---------- Notices pinned by the committee ----------
+          The stacked page's strip. A committee whose notices are a stream
+          (`notices: 'stream'`) keeps its pinned notices at the top of that
+          stream instead, so this band does not render for it. */}
+      {!pagesLayout && !noticesStream && pinned.length > 0 && (
         <section className="bg-lmsa-50" aria-label="Pinned notices">
           <ul className="mx-auto max-w-7xl space-y-4 px-4 py-8 sm:px-6 lg:px-8">
             {pinned.map(notice => (
@@ -2052,8 +2089,8 @@ export default function CommitteePageTemplate() {
 
       {/* ---------- Records: notices, events, documents, milestones ---------- */}
       {onAbout &&
-        (notices.length > 0 ||
-        (!calendarShown && recordsUpcoming.length > 0) ||
+        ((!noticesStream && notices.length > 0) ||
+        (!calendarShown && !datesLead && recordsUpcoming.length > 0) ||
         pastEvents.length > 0 ||
         docs.length > 0 ||
         achievements.length > 0) && (
@@ -2068,7 +2105,7 @@ export default function CommitteePageTemplate() {
               </h2>
             </div>
 
-            {notices.length > 0 && (
+            {!noticesStream && notices.length > 0 && (
               <div className="mt-14">
                 <h3 className="text-[20px] font-semibold text-lmsa-900">
                   Notices
@@ -2093,7 +2130,7 @@ export default function CommitteePageTemplate() {
               </div>
             )}
 
-            {!calendarShown && recordsUpcoming.length > 0 && (
+            {!calendarShown && !datesLead && recordsUpcoming.length > 0 && (
               <div className="mt-16">
                 <h3 className="text-[20px] font-semibold text-lmsa-900">
                   Coming up
