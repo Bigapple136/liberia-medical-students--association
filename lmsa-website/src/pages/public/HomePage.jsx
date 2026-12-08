@@ -3,7 +3,6 @@
  * Current stock photos come from Unsplash (see src/config/images.js).
  * Replace with: real event photos, student portraits, campus shots, volunteer work.
  */
-import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -16,49 +15,18 @@ import {
   GraduationCap,
   HeartPulse,
   Lightbulb,
-  Loader,
   MessageCircle,
   Network,
-  Newspaper,
-  RefreshCw,
   Stethoscope,
   Users,
 } from 'lucide-react';
-import { stockPhotos } from '@config/images';
-import Photo from '@components/common/Photo';
-import StoryMeta from '@components/common/StoryMeta';
 import { PatternBackground } from '@components/common/SvgPatterns';
-import { newsService } from '@services/news.service';
 import { useAuth } from '@context/AuthContext';
 import { ROUTES } from '@utils/constants';
+import ImpactFeed from '@components/impact/ImpactFeed';
 
 export default function HomePage() {
   const { user } = useAuth();
-  const [posts, setPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  const loadPosts = useCallback(async () => {
-    setLoading(true);
-    setError(false);
-    try {
-      const { posts: data } = await newsService.getAll({ limit: 3 });
-      setPosts(data || []);
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadPosts();
-  }, [loadPosts]);
-
-  const handleRetry = () => loadPosts();
-
-  const hasPosts = posts.length > 0;
-  const [featurePost, ...listPosts] = posts;
   // Spec §4.1: signed-in members get a one-click path back to the portal from
   // wherever they land post-login (D1 keeps the homepage as that landing).
   const firstName = user?.full_name?.trim().split(/\s+/)[0];
@@ -227,92 +195,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="home-stories section-shell" aria-labelledby="stories-title">
-        <div className="home-section-heading">
-          <div>
-            <h2 id="stories-title">The latest from LMSA.</h2>
-          </div>
-          {hasPosts && (
-            <Link to="/news" className="text-link">
-              View all stories <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          )}
-        </div>
-
-        <div className="story-grid">
-          {loading ? (
-            <div role="status" className="col-span-full border border-gray-200 bg-white p-8 text-center">
-              <Loader size={26} className="mx-auto mb-3 animate-spin text-lmsa-700" aria-hidden="true" />
-              <p className="text-sm font-medium text-gray-600">Loading the latest stories…</p>
-            </div>
-          ) : error ? (
-            <div className="col-span-full border border-gray-200 bg-white p-8 text-center">
-              <Newspaper size={32} className="mx-auto mb-3 text-gray-300" aria-hidden="true" />
-              <h3 className="text-lg font-semibold text-lmsa-900">Couldn&apos;t load latest stories</h3>
-              <p className="mt-1 text-gray-600">Something went wrong. Please try again in a moment.</p>
-              <button
-                type="button"
-                onClick={handleRetry}
-                className="mt-4 inline-flex items-center gap-2 border border-lmsa-200 bg-lmsa-50 px-4 py-2 text-sm font-semibold text-lmsa-700 transition-colors hover:bg-lmsa-100 hover:text-lmsa-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-lmsa-600 focus-visible:ring-offset-2"
-              >
-                <RefreshCw size={14} aria-hidden="true" />
-                Try again
-              </button>
-            </div>
-          ) : !hasPosts ? (
-            <div className="col-span-full border border-gray-200 bg-white p-8 text-center">
-              <Newspaper size={32} className="mx-auto mb-3 text-gray-300" aria-hidden="true" />
-              <h3 className="text-lg font-semibold text-lmsa-900">News and updates will appear here soon</h3>
-              <p className="mt-1 text-gray-600">The first stories from the community are on their way. Check back soon.</p>
-            </div>
-          ) : (
-            <>
-              <article className="story-feature">
-                <Photo
-                  src={featurePost.featured_image_url || stockPhotos.stories.symposium.src}
-                  alt={featurePost.featured_image_url ? featurePost.title : stockPhotos.stories.symposium.alt}
-                  className="story-art-feature"
-                  fallbackGradient="bg-gradient-to-br from-lmsa-900 to-lmsa-700"
-                />
-                <div className="story-content">
-                  <StoryMeta
-                    category={featurePost.category}
-                    publishedAt={featurePost.published_at}
-                    updatedAt={featurePost.updated_at}
-                    content={featurePost.content}
-                  />
-                  <h3>{featurePost.title}</h3>
-                  <p>{featurePost.excerpt || ''}</p>
-                  <Link to={`/news/${featurePost.slug}`} className="text-link">
-                    Read the story <ArrowRight size={16} aria-hidden="true" />
-                  </Link>
-                </div>
-              </article>
-
-              <div className="story-list">
-                {listPosts.map((post, index) => (
-                  <article className="story-list-item" key={post.slug}>
-                    <span className="story-list-index">0{index + 2}</span>
-                    <div>
-                      <StoryMeta
-                        category={post.category}
-                        publishedAt={post.published_at}
-                        updatedAt={post.updated_at}
-                        content={post.content}
-                      />
-                      <h3>{post.title}</h3>
-                      <p>{post.excerpt || ''}</p>
-                      <Link to={`/news/${post.slug}`} className="text-link">
-                        Read more <ArrowRight size={15} aria-hidden="true" />
-                      </Link>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      </section>
+      <ImpactFeed />
 
       <section className="home-join relative overflow-hidden" aria-labelledby="join-title">
         <PatternBackground pattern="dots" color="white" opacity={0.05} />

@@ -1,0 +1,18 @@
+/* ImpactFeed component styles */
+.impact-feed-grid {
+  @apply grid gap-6 lg:grid-cols-[2fr_1fr_1fr_1fr];
+  @apply lg:grid-rows-[1fr_2fr_2fr_2fr];
+}
+
+/* Featured lead takes full width on mobile */
+@media (max-width: 1023px) {
+  .impact-feed-grid {
+    @apply grid-cols-1;
+    @apply lg:grid-rows-[1fr_auto];
+  }
+}
+
+/* Pillar cards on mobile stack vertically */
+.pillar-card-container {
+  @apply col-span-3 grid grid-cols-1 gap-4 md:grid-cols-3;
+}
