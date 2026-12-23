@@ -1,6 +1,6 @@
 import { ArrowRight, Loader, Newspaper, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useEffect, useState, useCallback, Fragment } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { newsService } from '@services/news.service';
 import FeaturedLeadCard from './FeaturedLeadCard';
 import PillarCard from './PillarCard';
@@ -31,8 +31,7 @@ export default function ImpactFeed() {
     setLoading(true);
     setError(false);
     try {
-      // Fetch featured post (latest overall, or we could use is_featured=true later)
-      // Note: the API uses 'limit' not 'sort'; we'll take the first result
+      // Fetch featured post (latest overall)
       const { posts: featuredData } = await newsService.getAll({ limit: 1 });
 
       // Fetch one post from each pillar
@@ -79,12 +78,12 @@ export default function ImpactFeed() {
 
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr_1fr_1fr]">
         {loading ? (
-          <div className="border border-gray-200 bg-white p-8 text-center lg:col-span-4">
+          <div className="border-2 border-lmsa-200 bg-lmsa-50 p-8 text-center lg:col-span-4">
             <Loader size={26} className="mx-auto mb-3 animate-spin text-lmsa-700" aria-hidden="true" />
             <p className="text-sm font-medium text-gray-600">Loading the latest stories…</p>
           </div>
         ) : error ? (
-          <div className="border border-gray-200 bg-white p-8 text-center lg:col-span-4">
+          <div className="border-2 border-lmsa-200 bg-lmsa-50 p-8 text-center lg:col-span-4">
             <Newspaper size={32} className="mx-auto mb-3 text-gray-300" aria-hidden="true" />
             <h3 className="text-lg font-semibold text-lmsa-900">{`Couldn't load the stories`}</h3>
             <p className="mt-1 text-gray-600">Something went wrong. Please try again in a moment.</p>
@@ -98,53 +97,47 @@ export default function ImpactFeed() {
             </button>
           </div>
         ) : (!posts.featured && !posts.pillars.advocacy && !posts.pillars.academics && !posts.pillars.community) ? (
-          <div className="border border-gray-200 bg-white p-8 text-center lg:col-span-4">
+          <div className="border-2 border-lmsa-200 bg-lmsa-50 p-8 text-center lg:col-span-4">
             <Newspaper size={32} className="mx-auto mb-3 text-gray-300" aria-hidden="true" />
             <h3 className="text-lg font-semibold text-lmsa-900">Stories will appear here soon</h3>
             <p className="mt-1 text-gray-600">The first stories from the community are on their way. Check back soon.</p>
           </div>
         ) : (
-          <Fragment>
-            {/**
-             * Layout: Featured lead occupies the first 2 columns.
-             * Row 1: Featured (2 cols) | Advocacy (1 col) | Academics (1 col)
-             * Row 2: Community (1 col) | Achievements spans full width (4 cols)
-             * This matches AMA's "Featured Lead + Category Columns" pattern.
-             */}
+          <div className="space-y-6">
             {posts.featured && (
-              <article className="lg:col-span-2">
+              <article className="lg:col-span-2 border border-lmsa-200 rounded-xl overflow-hidden hover:border-lmsa-400 transition-colors">
                 <FeaturedLeadCard post={posts.featured} />
               </article>
             )}
 
             {posts.pillars.advocacy && (
-              <article className="lg:col-span-1">
+              <article className="lg:col-span-1 border border-lmsa-200 rounded-lg overflow-hidden hover:border-lmsa-400 hover:shadow-md transition-colors">
                 <PillarCard post={posts.pillars.advocacy} />
               </article>
             )}
 
             {posts.pillars.academics && (
-              <article className="lg:col-span-1">
+              <article className="lg:col-span-1 border border-lmsa-200 rounded-lg overflow-hidden hover:border-lmsa-400 hover:shadow-md transition-colors">
                 <PillarCard post={posts.pillars.academics} />
               </article>
             )}
 
             {posts.pillars.community && (
-              <article className="lg:col-span-1">
+              <article className="lg:col-span-1 border border-lmsa-200 rounded-lg overflow-hidden hover:border-lmsa-400 hover:shadow-md transition-colors">
                 <PillarCard post={posts.pillars.community} />
               </article>
             )}
 
-            {/* Achievements row - spans full width below the columns */}
+            {/* Achievements - compact card below the column grid */}
             {posts.pillars.achievements && (
-              <article className="lg:col-span-4">
-                <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-600 uppercase tracking-wider">
+              <article className="lg:col-span-4 border border-lmsa-200 rounded-xl overflow-hidden flex flex-col">
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-600 uppercase tracking-wider py-2">
                   <PillarBadge category={posts.pillars.achievements.category} />
                 </h3>
                 <PillarCard post={posts.pillars.achievements} />
               </article>
             )}
-          </Fragment>
+          </div>
         )}
       </div>
     </section>
